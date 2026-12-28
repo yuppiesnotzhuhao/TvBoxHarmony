@@ -48,6 +48,19 @@ function putCache(key: string, pm: image.PixelMap): void {
   pixelCache.set(key, pm);
 }
 
+async function decodePixelMap(buf: ArrayBuffer): Promise<image.PixelMap> {
+  const source: image.ImageSource = image.createImageSource(buf);
+  try {
+    return await source.createPixelMap();
+  } finally {
+    try {
+      await source.release();
+    } catch (e) {
+      hilog.warn(DOMAIN_IMG, TAG_IMG, 'image source release fail: %{public}s', String(e));
+    }
+  }
+}
+
 @Component
 export struct NetworkImage {
   @Prop @Watch('onImageUrlChange') imageUrl: string = '';
@@ -160,8 +173,7 @@ export struct NetworkImage {
       if ((resp.responseCode === 200 || resp.responseCode === 206) && resp.result instanceof ArrayBuffer) {
         const buf = resp.result as ArrayBuffer;
         if (buf.byteLength > 0) {
-          const imgSource = image.createImageSource(buf);
-          const pm = await imgSource.createPixelMap();
+          const pm: image.PixelMap = await decodePixelMap(buf);
           putCache(raw, pm);
           return pm;
         }
@@ -274,8 +286,7 @@ async function fetchPixelMap(raw: string, url: string): Promise<image.PixelMap |
       if ((resp.responseCode === 200 || resp.responseCode === 206) && resp.result instanceof ArrayBuffer) {
         const buf = resp.result as ArrayBuffer;
         if (buf.byteLength > 0) {
-          const imgSource = image.createImageSource(buf);
-          const pm = await imgSource.createPixelMap();
+          const pm: image.PixelMap = await decodePixelMap(buf);
           putCache(raw, pm);
           return pm;
         }
